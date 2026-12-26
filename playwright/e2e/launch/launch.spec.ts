@@ -18,16 +18,26 @@ declare global {
     }
 }
 
-test("launches the Matron journal client through its isolated app origin", async ({ page }) => {
-    await expect(page.locator("#matron")).toBeVisible();
-    await expect(page).toHaveURL("matron://app/");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-    await expect(page.getByLabel("Journal server")).toHaveValue("");
-    await expect(page.evaluate(() => Object.keys(window.electron).sort())).resolves.toEqual([
-        "initialise",
-        "journalRequest",
-        "send",
-    ]);
+test.describe("default configuration", () => {
+    // A linked Matron Web build carries its own config.json, which may name a journal server.
+    // The desktop default is an empty one, so pin that here whatever the web build says.
+    test.use({
+        extraEnv: {
+            MATRON_DESKTOP_CONFIG_JSON: resolve(__dirname, "../../fixtures/default-config.json"),
+        },
+    });
+
+    test("launches the Matron journal client through its isolated app origin", async ({ page }) => {
+        await expect(page.locator("#matron")).toBeVisible();
+        await expect(page).toHaveURL("matron://app/");
+        await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+        await expect(page.getByLabel("Server")).toHaveValue("");
+        await expect(page.evaluate(() => Object.keys(window.electron).sort())).resolves.toEqual([
+            "initialise",
+            "journalRequest",
+            "send",
+        ]);
+    });
 });
 
 test.describe("custom configuration", () => {
@@ -38,6 +48,8 @@ test.describe("custom configuration", () => {
     });
 
     test("loads a journal URL from the desktop config", async ({ page }) => {
-        await expect(page.getByLabel("Journal server")).toHaveValue("https://journal.example");
+        // With the server fixed by config, the sign-in screen names its host instead of asking for it.
+        await expect(page.getByText("Signing in to journal.example")).toBeVisible();
+        await expect(page.getByLabel("Server")).toHaveCount(0);
     });
 });

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Nothing here writes back to the repository or needs a secret.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint & launch tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+      # The launch tests start the real app, which needs a production Matron Web bundle at ./webapp.
+      - uses: actions/checkout@v4
+        with:
+          repository: Matronhq/matron-web
+          path: matron-web
+      - name: Build Matron Web
+        working-directory: matron-web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - run: ln -s matron-web/webapp ./webapp
+      - run: pnpm build:ts
+
+      # Ubuntu 24.04 runners block the unprivileged user namespaces Electron's sandbox uses.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: xvfb-run -a pnpm test
+        env:
+          CI: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: playwright/test-results
+          retention-days: 7
