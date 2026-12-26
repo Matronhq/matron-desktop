@@ -28,12 +28,15 @@ jobs:
         with:
           repository: Matronhq/matron-web
           path: matron-web
+      # Build it outside this checkout: inside, pnpm would find this repository's
+      # pnpm-workspace.yaml and install nothing for Matron Web.
       - name: Build Matron Web
-        working-directory: matron-web
         run: |
+          mv matron-web "$RUNNER_TEMP/matron-web"
+          cd "$RUNNER_TEMP/matron-web"
           pnpm install --frozen-lockfile
           pnpm build
-      - run: ln -s matron-web/webapp ./webapp
+          ln -s "$RUNNER_TEMP/matron-web/webapp" "$GITHUB_WORKSPACE/webapp"
       - run: pnpm build:ts
 
       # Ubuntu 24.04 runners block the unprivileged user namespaces Electron's sandbox uses.
