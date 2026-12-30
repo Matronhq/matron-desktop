@@ -59,7 +59,7 @@
         "electron-devtools-installer": "^4.0.0",
         "prettier": "^3.10.3",
         "rimraf": "^6.1.6",
-        "tar": "^8.2.1",
+        "tar": "^8.2.2",
         "tsx": "^4.23.16",
         "typescript": "5.9.3"
     },
